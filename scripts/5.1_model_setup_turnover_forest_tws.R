@@ -283,11 +283,20 @@ for (this_id in model_specs$id) {
                   this_id, max(ds$rhat, na.rm = TRUE),
                   round(min(ds$ess_bulk, na.rm = TRUE)), n_div))
   
-  # posterior predictive checks
-  print(pp_check(fit, ndraws = 100) + ggtitle(paste0(this_id, " - density")))
-  print(pp_check(fit, type = "stat", stat = function(y) mean(y == 1)) +
-          ggtitle(paste0(this_id, " - proportion of exact 1s")))
+  # posterior predictive checks: a) standard deviation, b) pp distribution
+  p_dist <- pp_check(fit, ndraws = 100)
+  p_1s   <- pp_check(fit, type = "stat", stat = function(y) mean(y == 1))
+  
+  
+  # combine as a) and b), and save one figure per model
+  checks_fig <- p_dist + p_1s +
+    plot_annotation(tag_levels = "a")
+  
+  print(checks_fig)
+  ggsave(here("figures", paste0("SupplementaryFigure_ppcheck_", this_id, ".png")),
+         checks_fig, width = 10, height = 4.5, dpi = 300, bg = "white")
 }
+
 
 # 5. MODEL PREDICTION FIGURE ---------------------------------------------------
 
