@@ -20,6 +20,7 @@ library(ordbetareg)
 library(brms)
 library(posterior)
 library(patchwork)
+library(ggcorrplot)
 
 ## 1.2. Global model settings --------------------------------------------------
 
@@ -132,41 +133,41 @@ dat_d <- prep_turnover(
 ## 2.2. C1: ordered beta, constant dispersion ----------------------------------
 
 # Fit model
-C1 <- ordbetareg(formula = bf(as.formula(paste0("beta_jtu ~ ", preds, " + ", gp_term))),
-                 data = dat_d, chains = 4, iter = 2000, cores = 4, seed = 1234,
-                 control = list(adapt_delta = 0.99), backend = "cmdstanr")
+# C1 <- ordbetareg(formula = bf(as.formula(paste0("beta_jtu ~ ", preds, " + ", gp_term))),
+#                  data = dat_d, chains = 4, iter = 2000, cores = 4, seed = 1234,
+#                  control = list(adapt_delta = 0.99), backend = "cmdstanr")
 
 # Write model to file
-saveRDS(C1, 
-        here("data", "models", "exploratory", 
-             "bayes_birds_FTWS_C1_ordbeta_const_spatial.rds"))
+# saveRDS(C1, 
+#         here("data", "models", "exploratory", 
+#              "bayes_birds_FTWS_C1_ordbeta_const_spatial.rds"))
 
 ## 2.3. C2: ordered beta, dispersion submodel ----------------------------------
 
 # Fit model
-C2 <- ordbetareg(formula = bf(as.formula(paste0("beta_jtu ~ ", preds, " + ", gp_term)),
-                              as.formula(paste0("phi ~ ", preds))),
-                 phi_reg = "only", data = dat_d, chains  = 4, iter = 2000, cores = 4, seed = 1234,
-                 control = list(adapt_delta = 0.99), backend = "cmdstanr")
+# C2 <- ordbetareg(formula = bf(as.formula(paste0("beta_jtu ~ ", preds, " + ", gp_term)),
+#                               as.formula(paste0("phi ~ ", preds))),
+#                  phi_reg = "only", data = dat_d, chains  = 4, iter = 2000, cores = 4, seed = 1234,
+#                  control = list(adapt_delta = 0.99), backend = "cmdstanr")
 
 # Write model to file
-saveRDS(C2, 
-        here("data", "models", "exploratory", 
-             "bayes_birds_FTWS_C2_ordbeta_disp_spatial.rds"))
+# saveRDS(C2, 
+#         here("data", "models", "exploratory", 
+#              "bayes_birds_FTWS_C2_ordbeta_disp_spatial.rds"))
 
 ## 2.4. Compare moodels --------------------------------------------------------
 
 # Check the convergence
-print(summarise_draws(C1)[, c("variable", "rhat", "ess_bulk", "ess_tail")])
-print(summarise_draws(C2)[, c("variable", "rhat", "ess_bulk", "ess_tail")])
+# print(summarise_draws(C1)[, c("variable", "rhat", "ess_bulk", "ess_tail")])
+# print(summarise_draws(C2)[, c("variable", "rhat", "ess_bulk", "ess_tail")])
 
 # Check the posterior predictive shape
-print(pp_check(C1, ndraws = 100) + ggtitle("C1: ordered beta, constant phi"))
-print(pp_check(C2, ndraws = 100) + ggtitle("C2: ordered beta, phi submodel")) 
+# print(pp_check(C1, ndraws = 100) + ggtitle("C1: ordered beta, constant phi"))
+# print(pp_check(C2, ndraws = 100) + ggtitle("C2: ordered beta, phi submodel")) 
 # C2 much better at approximating where the hump in the data is
 
 # Check loo
-print(loo_compare(loo(C1), loo(C2)))
+# print(loo_compare(loo(C1), loo(C2)))
 
 # 3. GP BASIS DIMENSION (k) SENSITIVITY AND PLATEAU ----------------------------
 
@@ -182,59 +183,59 @@ k_ladder <- c(15, 30, 40, 50)
 k_fits <- list()
 
 # Fit C2 for all 4 ks
-for (K in k_ladder) {
-  
-  # fit C2 at this resolution
-  message("Fitting k = ", K, " ...")
-  fit_k <- ordbetareg(
-    formula = bf(as.formula(paste0("beta_jtu ~ ", preds,
-                                   " + gp(x, y, k = ", K, ", c = 5/4)")),
-                 as.formula(paste0("phi ~ ", preds))),
-    phi_reg = "only",
-    data    = dat_d,
-    chains  = 4, iter = 2000, cores = 4, seed = 1234,
-    control = list(adapt_delta = 0.99), backend = "cmdstanr")
-  saveRDS(fit_k, here("data", "models", "exploratory",
-                      paste0("bayes_", diagnostic_group,
-                             "_ordbeta_disp_spatial_k", K, ".rds")))
-  k_fits[[as.character(K)]] <- fit_k
-}
+# for (K in k_ladder) {
+#   
+#   # fit C2 at this resolution
+#   message("Fitting k = ", K, " ...")
+#   fit_k <- ordbetareg(
+#     formula = bf(as.formula(paste0("beta_jtu ~ ", preds,
+#                                    " + gp(x, y, k = ", K, ", c = 5/4)")),
+#                  as.formula(paste0("phi ~ ", preds))),
+#     phi_reg = "only",
+#     data    = dat_d,
+#     chains  = 4, iter = 2000, cores = 4, seed = 1234,
+#     control = list(adapt_delta = 0.99), backend = "cmdstanr")
+#   saveRDS(fit_k, here("data", "models", "exploratory",
+#                       paste0("bayes_", diagnostic_group,
+#                              "_ordbeta_disp_spatial_k", K, ".rds")))
+#   k_fits[[as.character(K)]] <- fit_k
+# }
 
 ## 3.2. sdgp and focal coefficient across k ------------------------------------
 
 # Get the spatial process SD at each k to get the plateau diagnostic
-sdgp_vs_k <- bind_rows(lapply(names(k_fits), function(K) {
-  ds <- summarise_draws(k_fits[[K]])
-  r  <- ds[ds$variable == "sdgp_gpxy", ]
-  tibble::tibble(k = as.integer(K), sdgp = r$mean, lwr = r$q5, upr = r$q95)
-}))
-print(sdgp_vs_k)
+# sdgp_vs_k <- bind_rows(lapply(names(k_fits), function(K) {
+#   ds <- summarise_draws(k_fits[[K]])
+#   r  <- ds[ds$variable == "sdgp_gpxy", ]
+#   tibble::tibble(k = as.integer(K), sdgp = r$mean, lwr = r$q5, upr = r$q95)
+# }))
+# print(sdgp_vs_k)
 
 # Inspect land-cover change coefficient at each k 
-focal_vs_k <- bind_rows(lapply(names(k_fits), function(K) {
-  fx <- fixef(k_fits[[K]], probs = c(0.025, 0.975))
-  tibble::tibble(k = as.integer(K),
-                 lc_change_prop = fx["lc_change_prop", "Estimate"],
-                 lwr = fx["lc_change_prop", "Q2.5"],
-                 upr = fx["lc_change_prop", "Q97.5"])
-}))
-print(focal_vs_k)
+# focal_vs_k <- bind_rows(lapply(names(k_fits), function(K) {
+#   fx <- fixef(k_fits[[K]], probs = c(0.025, 0.975))
+#   tibble::tibble(k = as.integer(K),
+#                  lc_change_prop = fx["lc_change_prop", "Estimate"],
+#                  lwr = fx["lc_change_prop", "Q2.5"],
+#                  upr = fx["lc_change_prop", "Q97.5"])
+# }))
+# print(focal_vs_k)
 
 # Create plot to check when sdgp vs k plateaus
-p_plateau <- ggplot(sdgp_vs_k, aes(k, sdgp)) +
-  geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.15, fill = "#2196F3") +
-  geom_line(color = "#2196F3") +
-  geom_point(size = 2.5, color = "#2196F3") +
-  labs(x = "GP basis dimension (k)", y = "sdgp (spatial process SD)") +
-  theme_minimal(base_size = 12)
-print(p_plateau)
+# p_plateau <- ggplot(sdgp_vs_k, aes(k, sdgp)) +
+#   geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.15, fill = "#2196F3") +
+#   geom_line(color = "#2196F3") +
+#   geom_point(size = 2.5, color = "#2196F3") +
+#   labs(x = "GP basis dimension (k)", y = "sdgp (spatial process SD)") +
+#   theme_minimal(base_size = 12)
+# print(p_plateau)
 
 # Save figure to file
-ggsave(here("figures", paste0("SupplementaryFigure7_gp_k_plateau_", diagnostic_group, ".png")),
-       p_plateau, width = 7, height = 5, dpi = 300, bg = "white")
+# ggsave(here("figures", paste0("SupplementaryFigure7_gp_k_plateau_", diagnostic_group, ".png")),
+#        p_plateau, width = 7, height = 5, dpi = 300, bg = "white")
 
 # Check predictive power across k
-print(loo_compare(lapply(k_fits, loo)))
+# print(loo_compare(lapply(k_fits, loo)))
 
 # 4. FIT FINAL MODELS ACROSS LAND-COVERS AND GROUPS ----------------------------
 
@@ -382,18 +383,18 @@ for (this_id in model_specs$id) {
 cont_df <- bind_rows(cont_rows) |>
   mutate(taxon = dplyr::recode(group, plants = "Vascular plants", birds = "Birds"),
          transition = dplyr::recode(transition, FTWS = "Forest \u2192 TWS",
-                             TWSF = "TWS \u2192 Forest", urban = "All \u2192 Urban"),
+                             TWSF = "TWS \u2192 Forest", urban = "All \u2192 Artificial Structures"),
          transition = factor(transition,
-                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Urban")),
+                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Artificial Structures")),
          label = factor(cont_labels[predictor], levels = unname(cont_labels)))
 
 # Combine time predictions and add display labels (taxon + transition)
 time_df <- bind_rows(time_rows) |>
   mutate(taxon = dplyr::recode(group, plants = "Vascular plants", birds = "Birds"),
          transition = dplyr::recode(transition, FTWS = "Forest \u2192 TWS",
-                             TWSF = "TWS \u2192 Forest", urban = "All \u2192 Urban"),
+                             TWSF = "TWS \u2192 Forest", urban = "All \u2192 Artificial Structures"),
          transition = factor(transition,
-                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Urban")),
+                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Artificial Structures")),
          period = dplyr::recode(period, "2000-2006" = "2000\u20132006",
                          "2006-2012" = "2006\u20132012", "2012-2018" = "2012\u20132018"))
 
@@ -401,18 +402,18 @@ time_df <- bind_rows(time_rows) |>
 points_df <- bind_rows(point_rows) |>
   mutate(taxon = dplyr::recode(group, plants = "Vascular plants", birds = "Birds"),
          transition = dplyr::recode(transition, FTWS = "Forest \u2192 TWS",
-                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Urban"),
+                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Artificial Structures"),
          transition = factor(transition,
-                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Urban")),
+                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Artificial Structures")),
          label = factor(cont_labels[predictor], levels = unname(cont_labels)))
 
 # Combine partial residuals and add display labels (taxon + transition)
 presid_df <- bind_rows(presid_rows) |>
   mutate(taxon = dplyr::recode(group, plants = "Vascular plants", birds = "Birds"),
          transition = dplyr::recode(transition, FTWS = "Forest \u2192 TWS",
-                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Urban"),
+                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Artificial Structures"),
          transition = factor(transition,
-                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Urban")),
+                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Artificial Structures")),
          label = factor(cont_labels[predictor], levels = unname(cont_labels)))
 
 # Define taxon colours
@@ -424,13 +425,15 @@ taxon_cols <- c("Vascular plants" = "#1B7837", "Birds" = "#762A83")
 p_cont <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon)) +
   geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.18, color = NA) +
   geom_line(linewidth = 0.7) +
-  facet_grid(transition ~ label, scales = "free_x") +
+  facet_grid(transition ~ label, scales = "free_x",
+             labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
   labs(x = NULL, y = "Predicted turnover (\u03b2_jtu)", color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
+        strip.clip = "off",
         legend.position = "top")
 
 # Inspect figure
@@ -448,13 +451,15 @@ p_cont_raw <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon)) +
              inherit.aes = FALSE, alpha = 0.08, size = 0.4) +
   geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.18, color = NA) +
   geom_line(linewidth = 0.7) +
-  facet_grid(transition ~ label, scales = "free_x") +
+  facet_grid(transition ~ label, scales = "free_x",
+             labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
   labs(x = NULL, y = "Predicted turnover (\u03b2_jtu)", color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
+        strip.clip = "off",
         legend.position = "top")
 
 # Inspect figure
@@ -471,13 +476,15 @@ p_cont_presid <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon))
              inherit.aes = FALSE, alpha = 0.08, size = 0.4) +
   geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.18, color = NA) +
   geom_line(linewidth = 0.7) +
-  facet_grid(transition ~ label, scales = "free_x") +
+  facet_grid(transition ~ label, scales = "free_x",
+             labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
   labs(x = NULL, y = "Predicted turnover (\u03b2_jtu)", color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
+        strip.clip = "off",
         legend.position = "top")
 
 # Inspect figure
@@ -527,5 +534,81 @@ combined_fig_residuals <- p_cont_presid / p_time +
 # Save figure
 ggsave(here("figures", "SupplementaryFigure7_predicted_turnover_all_predictors_partial_residuals.png"),
        combined_fig_residuals, width = 11, height = 9.5, dpi = 300, bg = "white")
+
+# 6. SUPPLEMENTARY INFORMATION -------------------------------------------------
+
+## 6.1. Correlation matrices ---------------------------------------------------
+
+# Create column labels for the predictors we are correlating
+cols <- c("lc_change_prop", "lc_nochange_prop",
+          "delta_recorder_effort", "log_recorder_effort")
+labs <- c("Change", "No change", "\u0394 effort", "log effort")
+
+# Readable transition titles for the figure
+trans_titles <- c(FTWS  = "Forest \u2192 TWS",
+                  TWSF  = "TWS \u2192 Forest",
+                  urban = "All \u2192 Artificial Structures")
+
+# Build correlation matrices with two panes per transitions
+for (trans in c("FTWS", "TWSF", "urban")) {
+  
+  # predictor correlations for each taxon
+  cor_plants <- prep_turnover(vascular_plants_turnover_with_climate, trans) |>
+    select(all_of(cols)) |>
+    cor()
+  cor_birds <- prep_turnover(birds_turnover_with_climate, trans) |>
+    select(all_of(cols)) |>
+    cor()
+  
+  # readable variable labels on both matrices
+  dimnames(cor_plants) <- list(labs, labs)
+  dimnames(cor_birds)  <- list(labs, labs)
+  
+  # one correlation heatmap per taxon (lower triangle, values printed)
+  p_a <- ggcorrplot(cor_plants, type = "lower", lab = TRUE) + ggtitle("Vascular plants")
+  p_b <- ggcorrplot(cor_birds,  type = "lower", lab = TRUE) + ggtitle("Birds")
+  
+  # combine as a) plants, b) birds, with the transition as the overall title
+  fig <- p_a + p_b +
+    plot_annotation(title = trans_titles[[trans]], tag_levels = "a")
+  
+  # inspect and save
+  print(fig)
+  ggsave(here("figures", paste0("SupplementaryFigure_correlation_", trans, ".png")),
+         fig, width = 10, height = 5, dpi = 300, bg = "white")
+}
+
+## 6.2. Model output table -----------------------------------------------------
+
+# Create an empty list to store one summary per model
+rows <- list()
+
+# Loop over the models, summarise each, and stack the rows
+for (this_id in ids) {
+  
+  fit <- readRDS(here("data", "models", "final",
+                      paste0("bayes_turnover_", this_id, "_ordbeta_disp_spatial.rds")))
+  
+  rows[[this_id]] <- summarise_draws(fit, "mean", "sd",
+                                     ~quantile2(.x, probs = c(0.025, 0.975)),
+                                     "rhat", "ess_bulk") |>
+    filter(grepl("^b_|^sdgp|^lscale|^cutzero|^cutone", variable)) |>
+    mutate(id = this_id, parameter = sub("^b_", "", variable)) |>
+    select(id, parameter, mean, sd, q2.5, q97.5, rhat, ess_bulk)
+}
+
+# Combine and round for presentation
+turnover_table <- bind_rows(rows) |>
+  mutate(across(c(mean, sd, q2.5, q97.5), ~ round(.x, 3)),
+         rhat     = round(rhat, 3),
+         ess_bulk = round(ess_bulk))
+
+# Inspect the table
+print(turnover_table, n = Inf)
+
+# Save model outputs
+write.csv(turnover_table,
+          here("figures", "SupplementaryTable_turnover_model_estimates.csv"),
+          row.names = FALSE)
 
 # END OF SCRIPT ----------------------------------------------------------------
