@@ -287,11 +287,17 @@ for (this_id in model_specs$id) {
   message(sprintf("%-13s  max Rhat %.3f | min ESS %d | divergences %d",
                   this_id, max(ds$rhat, na.rm = TRUE),
                   round(min(ds$ess_bulk, na.rm = TRUE)), n_div))
+  # posterior predictive checks: a) proportion of exact 0s, b) pp distribution
+  p_dist <- pp_check(fit, ndraws = 100)
+  p_0s   <- pp_check(fit, type = "stat", stat = function(y) mean(y == 0))
   
-  # posterior predictive checks
-  print(pp_check(fit, ndraws = 100) + ggtitle(paste0(this_id, " - density")))
-  print(pp_check(fit, type = "stat", stat = function(y) mean(y == 1)) +
-          ggtitle(paste0(this_id, " - proportion of exact 1s")))
+  # combine as a) and b), and save one figure per model
+  checks_fig <- p_dist + p_0s +
+    plot_annotation(tag_levels = "a")
+  
+  print(checks_fig)
+  ggsave(here("figures", paste0("SupplementaryFigure_JNE_ppcheck_", this_id, ".png")),
+         checks_fig, width = 10, height = 4.5, dpi = 300, bg = "white")
 }
 
 ## Check revealed that both urban models have max Rhat = 1.011 with 0 divergences
@@ -337,10 +343,17 @@ for (this_id in urban_ids) {
                   this_id, max(ds$rhat, na.rm = TRUE),
                   round(min(ds$ess_bulk, na.rm = TRUE)), n_div))
   
-  # posterior predictive checks (proportion of exact 0s is the informative boundary)
-  print(pp_check(fit, ndraws = 100) + ggtitle(paste0(this_id, " - density")))
-  print(pp_check(fit, type = "stat", stat = function(y) mean(y == 0)) +
-          ggtitle(paste0(this_id, " - proportion of exact 0s")))
+  # posterior predictive checks: a) proportion of exact 0s, b) pp distribution
+  p_dist <- pp_check(fit, ndraws = 100)
+  p_0s   <- pp_check(fit, type = "stat", stat = function(y) mean(y == 0))
+  
+  # combine as a) and b), and save one figure per model
+  checks_fig <- p_dist + p_0s +
+    plot_annotation(tag_levels = "a")
+  
+  print(checks_fig)
+  ggsave(here("figures", paste0("SupplementaryFigure_JNE_ppcheck_", this_id, ".png")),
+         checks_fig, width = 10, height = 4.5, dpi = 300, bg = "white")
 }
 
 # 5. MODEL PREDICTION FIGURE ---------------------------------------------------
@@ -437,18 +450,18 @@ for (this_id in model_specs$id) {
 cont_df <- bind_rows(cont_rows) |>
   mutate(taxon = dplyr::recode(group, plants = "Vascular plants", birds = "Birds"),
          transition = dplyr::recode(transition, FTWS = "Forest \u2192 TWS",
-                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Urban"),
+                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Artificial Structures"),
          transition = factor(transition,
-                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Urban")),
+                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Artificial Structures")),
          label = factor(cont_labels[predictor], levels = unname(cont_labels)))
 
 # Combine time predictions and add display labels (taxon + transition)
 time_df <- bind_rows(time_rows) |>
   mutate(taxon = dplyr::recode(group, plants = "Vascular plants", birds = "Birds"),
          transition = dplyr::recode(transition, FTWS = "Forest \u2192 TWS",
-                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Urban"),
+                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Artificial Structures"),
          transition = factor(transition,
-                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Urban")),
+                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Artificial Structures")),
          period = dplyr::recode(period, "2000-2006" = "2000\u20132006",
                                 "2006-2012" = "2006\u20132012", "2012-2018" = "2012\u20132018"))
 
@@ -456,18 +469,18 @@ time_df <- bind_rows(time_rows) |>
 points_df <- bind_rows(point_rows) |>
   mutate(taxon = dplyr::recode(group, plants = "Vascular plants", birds = "Birds"),
          transition = dplyr::recode(transition, FTWS = "Forest \u2192 TWS",
-                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Urban"),
+                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Artificial Structures"),
          transition = factor(transition,
-                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Urban")),
+                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Artificial Structures")),
          label = factor(cont_labels[predictor], levels = unname(cont_labels)))
 
 # Combine partial residuals and add display labels (taxon + transition)
 presid_df <- bind_rows(presid_rows) |>
   mutate(taxon = dplyr::recode(group, plants = "Vascular plants", birds = "Birds"),
          transition = dplyr::recode(transition, FTWS = "Forest \u2192 TWS",
-                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Urban"),
+                                    TWSF = "TWS \u2192 Forest", urban = "All \u2192 Artificial Structures"),
          transition = factor(transition,
-                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Urban")),
+                             levels = c("Forest \u2192 TWS", "TWS \u2192 Forest", "All \u2192 Artificial Structures")),
          label = factor(cont_labels[predictor], levels = unname(cont_labels)))
 
 # Define taxon colours
@@ -479,13 +492,15 @@ taxon_cols <- c("Vascular plants" = "#1B7837", "Birds" = "#762A83")
 p_cont <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon)) +
   geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.18, color = NA) +
   geom_line(linewidth = 0.7) +
-  facet_grid(transition ~ label, scales = "free_x") +
+  facet_grid(transition ~ label, scales = "free_x",
+             labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
   labs(x = NULL, y = "Predicted nestedness (\u03b2_jne)", color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
+        strip.clip = "off",
         legend.position = "top")
 
 # Inspect figure
@@ -503,13 +518,15 @@ p_cont_raw <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon)) +
              inherit.aes = FALSE, alpha = 0.08, size = 0.4) +
   geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.18, color = NA) +
   geom_line(linewidth = 0.7) +
-  facet_grid(transition ~ label, scales = "free_x") +
+  facet_grid(transition ~ label, scales = "free_x",
+             labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
   labs(x = NULL, y = "Predicted nestedness (\u03b2_jne)", color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
+        strip.clip = "off",
         legend.position = "top")
 
 # Inspect figure
@@ -526,13 +543,15 @@ p_cont_presid <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon))
              inherit.aes = FALSE, alpha = 0.08, size = 0.4) +
   geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.18, color = NA) +
   geom_line(linewidth = 0.7) +
-  facet_grid(transition ~ label, scales = "free_x") +
+  facet_grid(transition ~ label, scales = "free_x",
+             labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
   labs(x = NULL, y = "Predicted nestedness (\u03b2_jne)", color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
+        strip.clip = "off",
         legend.position = "top")
 
 # Inspect figure
@@ -569,7 +588,7 @@ combined_fig_raw <- p_cont_raw / p_time +
 # Save figure
 ggsave(here("figures", "Fig3_predicted_nestedness_all_predictors.png"),
        combined_fig_raw, width = 11, height = 9.5, dpi = 300, bg = "white")
-ggsave(here("figures", "Fig2_predicted_turnover_all_predictors.pdf"),
+ggsave(here("figures", "Fig3_predicted_nestedness_all_predictors.pdf"),
        combined_fig_raw, width = 11, height = 9.5, dpi = 300, bg = "white")
 
 ## 5.5. Combine figure (partial residuals) -------------------------------------
@@ -583,5 +602,39 @@ combined_fig_residuals <- p_cont_presid / p_time +
 ggsave(here("figures", "SupplementaryFigure8_predicted_nestedness_all_predictors_partial_residuals.png"),
        combined_fig_residuals, width = 11, height = 9.5, dpi = 300, bg = "white")
 
+# 6. SUPPLEMENTARY INFORMATION -------------------------------------------------
+
+## 6.1. Model output table -----------------------------------------------------
+
+# Create an empty list to store one summary per model
+rows <- list()
+
+# Loop over the models, summarise each, and stack the rows
+for (this_id in ids) {
+  
+  fit <- readRDS(here("data", "models", "final",
+                      paste0("bayes_nestedness_", this_id, "_ordbeta_disp_spatial.rds")))
+  
+  rows[[this_id]] <- summarise_draws(fit, "mean", "sd",
+                                     ~quantile2(.x, probs = c(0.025, 0.975)),
+                                     "rhat", "ess_bulk") |>
+    filter(grepl("^b_|^sdgp|^lscale|^cutzero|^cutone", variable)) |>
+    mutate(id = this_id, parameter = sub("^b_", "", variable)) |>
+    select(id, parameter, mean, sd, q2.5, q97.5, rhat, ess_bulk)
+}
+
+# Combine and round for presentation
+nestedness_table <- bind_rows(rows) |>
+  mutate(across(c(mean, sd, q2.5, q97.5), ~ round(.x, 3)),
+         rhat     = round(rhat, 3),
+         ess_bulk = round(ess_bulk))
+
+# Inspect the table
+print(nestedness_table, n = Inf)
+
+# Save model outputs
+write.csv(nestedness_table,
+          here("figures", "SupplementaryTable_nestedness_model_estimates.csv"),
+          row.names = FALSE)
 
 # END OF SCRIPT ----------------------------------------------------------------
