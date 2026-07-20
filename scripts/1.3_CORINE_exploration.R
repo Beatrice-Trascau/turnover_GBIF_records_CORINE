@@ -142,11 +142,13 @@ p1 <- ggplot() +
         axis.title = element_blank(),
         plot.title = element_text(size = 8, hjust = 0.5),
         panel.background = element_rect(fill = "white", color = NA),
-        plot.background = element_rect(fill = "white", color = NA)) +
+        plot.background = element_rect(fill = "white", color = NA),
+        legend.title = element_text(size = 16),
+        legend.text = element_text(size = 14)) +
   annotation_north_arrow(location = "br", which_north = "true", 
                          pad_y = unit(0.8, "cm"), 
                          style = north_arrow_fancy_orienteering) +
-  annotation_scale(location = "br", width_hint = 0.35)
+  annotation_scale(location = "br", width_hint = 0.35, text_cex = 1.2)
 
 # F -> TWS 2006-2012
 p2 <- ggplot() +
@@ -282,32 +284,76 @@ p9 <- ggplot() +
 
 ## 3.5. Combine plots into single figure ---------------------------------------
 
-# First row
-top_row <- plot_grid(p1, p2, p3, nrow = 1, 
-                     labels = c('a)', 'b)', 'c)'),
-                     align = "h", rel_widths = c(1.3, 1, 1))
+# Swapping to patchwork
+library(patchwork)
 
-# Second row
-middle_row <- plot_grid(p4, p5, p6, 
-                        labels = c('d)', 'e)', 'f)'),
-                        nrow = 1, align = "h")
+# Add panel tags (a-i) directly to each panel
+p1 <- p1 + labs(tag = "a)") + theme(plot.tag = element_text(face = "bold", size = 16))
+p2 <- p2 + labs(tag = "b)") + theme(plot.tag = element_text(face = "bold", size = 16))
+p3 <- p3 + labs(tag = "c)") + theme(plot.tag = element_text(face = "bold", size = 16))
+p4 <- p4 + labs(tag = "d)") + theme(plot.tag = element_text(face = "bold", size = 16))
+p5 <- p5 + labs(tag = "e)") + theme(plot.tag = element_text(face = "bold", size = 16))
+p6 <- p6 + labs(tag = "f)") + theme(plot.tag = element_text(face = "bold", size = 16))
+p7 <- p7 + labs(tag = "g)") + theme(plot.tag = element_text(face = "bold", size = 16))
+p8 <- p8 + labs(tag = "h)") + theme(plot.tag = element_text(face = "bold", size = 16))
+p9 <- p9 + labs(tag = "i)") + theme(plot.tag = element_text(face = "bold", size = 16))
 
+# Define the layout: 
+design <- "
+#ABC
+DEFG
+HIJK
+LMNO
+"
 
-# Third row
-bottom_row <- plot_grid(p7, p8, p9, 
-                        labels = c('g)', 'h)', 'i)'),
-                        nrow = 1, align = "h")
+# Create helper function for the column headers with hortizontal text
+make_col_header <- function(label, face = "bold", size = 7) {
+  ggplot() +
+    annotate("text", x = 0, y = 0, label = label, fontface = face, size = size, hjust = 0.5) +
+    xlim(-1, 1) +
+    ylim(-1, 1) +
+    coord_cartesian(clip = "off") +
+    theme_void()
+}
 
-# Combine all rows into a single figure
-final_map <- plot_grid(top_row, middle_row, bottom_row,
-                       nrow = 3, align = "v")
+# Create helper function for the row headers wtih text at 90 degrees over two lines
+make_row_header <- function(label, face = "bold", size = 7) {
+  ggplot() +
+    annotate("text", x = 0, y = 0, label = label, fontface = face, size = size, 
+             hjust = 0.5, vjust = 0.5, angle = 90) +
+    xlim(-1, 1) +
+    ylim(-1, 1) +
+    theme_void()
+}
+
+# Make the column headers
+col_2000_2006 <- make_col_header("2000\u20132006")
+col_2006_2012 <- make_col_header("2006\u20132012")
+col_2012_2018 <- make_col_header("2012\u20132018")
+
+# Make the row headers
+row_forest_tws <- make_row_header("Forest \u2192 Transitional\nWoodland Shrub (TWS)")
+row_tws_forest <- make_row_header("Transitional Woodland\nShrub (TWS) \u2192 Forest")
+row_all_urban  <- make_row_header("All Other Classes \u2192\nArtificial Structures")
+
+# Combine everything into a single figure
+final_map <- wrap_plots(col_2000_2006, col_2006_2012, col_2012_2018,
+                        row_forest_tws, p1, p2, p3,
+                        row_tws_forest, p4, p5, p6,
+                        row_all_urban,  p7, p8, p9,
+                        design = design,
+                        widths = c(0.18, 1, 1, 1),
+                        heights = c(0.12, 1, 1, 1))
+
+# Check that it looks ok
+final_map
 
 # Save figure to file
 ggsave(filename = here("figures", "Figure1_landcover_transitions_15km.png"),
-       plot = final_map, width = 12, height = 12, dpi = 300)
+       plot = final_map, width = 17, height = 17, dpi = 600)
 
-ggsave(filename = here("figures", "Figure1_landcover_transitions_15km.svg"),
-       plot = final_map, width = 12, height = 12, dpi = 300)
+ggsave(filename = here("figures", "Figure1_landcover_transitions_15km.pdf"),
+       plot = final_map, width = 17, height = 17, dpi = 600)
 
 # 4. EXPLORATORY FIGURES -------------------------------------------------------
 
