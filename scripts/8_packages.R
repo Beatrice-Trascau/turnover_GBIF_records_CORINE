@@ -51,7 +51,7 @@ writeLines(bib_entries, "references/r_packages.bib")
 ## 2.1. Terra ------------------------------------------------------------------
 
 # Get citation info
-cit <- citation("terra")
+cit <- citation("brms")
 
 # Extract authors
 authors <- paste(
@@ -68,7 +68,7 @@ year <- cit$year
 title <- cit$title
 
 # Extract version
-version <- as.character(packageVersion("terra"))
+version <- as.character(packageVersion("brms"))
 
 # Extract URL
 url <- cit$url
@@ -83,12 +83,12 @@ ris <- c("TY  - COMP",
          "ER  -")
 
 # Write .RIS reference to file
-writeLines(ris, "references/terra.ris")
+writeLines(ris, "references/brms.ris")
 
 ## 2.2. Sf ------------------------------------------------------------------
 
 # Get citation info
-cit <- citation("sf")
+cit <- citation("ordbetareg")
 
 # Extract authors
 authors <- paste(
@@ -105,7 +105,7 @@ year <- cit$year
 title <- cit$title
 
 # Extract version
-version <- as.character(packageVersion("sf"))
+version <- as.character(packageVersion("ordbetareg"))
 
 # Extract URL
 url <- cit$url
@@ -120,7 +120,7 @@ ris <- c("TY  - COMP",
          "ER  -")
 
 # Write .RIS reference to file
-writeLines(ris, "references/sf.ris")
+writeLines(ris, "references/ordbetareg.ris")
 
 ## 2.3. CoordinateCleaner ------------------------------------------------------
 
