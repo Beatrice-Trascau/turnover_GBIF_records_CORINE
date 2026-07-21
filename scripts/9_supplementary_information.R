@@ -177,7 +177,7 @@ publisher_plot <- ggplot(publisher_summary,
 
 # Save figure to file
 ggsave(here("figures", "SupplementaryFigure32_publisher_composition_plants_birds.png"),
-       publisher_plot, width = 12, height = 9, dpi = 300, bg = "white")
+       publisher_plot, width = 15, height = 12, dpi = 600, bg = "white")
 
 # 4. SUPPLEMENTARY TABLE 24: NUMBER OF RECORDS PER PUBLISHER AND PERIOD --------
 
@@ -205,7 +205,7 @@ publisher_table <- occurrences_df_periods |>
          before_2012_2018, after_2012_2018)
 
 # Save table to file
-write_csv(publisher_table,
-          here("data", "derived_data", "SupplementaryTable24publisher_records_by_period.csv"))
+write.csv(publisher_table,
+          here("figures", "SupplementaryTable24publisher_records_by_period.csv"))
 
 # END OF SCRIPT ----------------------------------------------------------------
