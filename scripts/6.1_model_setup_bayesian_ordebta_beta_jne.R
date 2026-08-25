@@ -4,8 +4,6 @@
 # This script contains code which sets up the ordered beta models for temporal
 # nestedness (beta_jne) across all three land-cover changes and both occurrence
 # groups (vascular plants and birds)
-# Final model specification: ordered beta + dispersion submodel 
-# (phi ~ predictors) + approximate spatial Gaussian process at k = 40
 ##----------------------------------------------------------------------------##
 
 # 1. SETUP ---------------------------------------------------------------------
@@ -165,7 +163,7 @@ print(pp_check(C1, ndraws = 100) + ggtitle("C1: ordered beta, constant phi"))
 print(pp_check(C2, ndraws = 100) + ggtitle("C2: ordered beta, phi submodel")) 
 # C2 much better at approximating where the hump in the data is
 
-# Check the boundary: proportion of exact 0s (the zero-inflation in nestedness)
+# Check the boundary: proportion of exact 0s 
 print(pp_check(C1, type = "stat", stat = function(y) mean(y == 0)) +
         ggtitle("C1: proportion of exact 0s"))
 print(pp_check(C2, type = "stat", stat = function(y) mean(y == 0)) +
