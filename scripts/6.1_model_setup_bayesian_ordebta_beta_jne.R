@@ -363,6 +363,9 @@ for (this_id in urban_ids) {
 
 ## 5.1. Generate predictions ---------------------------------------------------
 
+# Shared y-axis label: beta with "jtu" as a subscript
+y_lab <- expression("Predicted Nestedness (" * beta[jne] * ")")
+
 # List of the continuous predictors
 cont_preds  <- c("lc_change_prop", "lc_nochange_prop",
                  "delta_recorder_effort", "log_recorder_effort")
@@ -494,7 +497,7 @@ p_cont <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon)) +
              labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
-  labs(x = NULL, y = "Predicted nestedness (\u03b2_jne)", color = NULL, fill = NULL) +
+  labs(x = NULL, y = y_lab, color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -520,7 +523,7 @@ p_cont_raw <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon)) +
              labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
-  labs(x = NULL, y = "Predicted nestedness (\u03b2_jne)", color = NULL, fill = NULL) +
+  labs(x = NULL, y = y_lab, color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -545,7 +548,7 @@ p_cont_presid <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon))
              labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
-  labs(x = NULL, y = "Predicted nestedness (\u03b2_jne)", color = NULL, fill = NULL) +
+  labs(x = NULL, y = y_lab, color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -563,7 +566,7 @@ p_time <- ggplot(time_df, aes(period, est, color = taxon)) +
                   position = position_dodge(width = 0.4), size = 0.45) +
   facet_wrap(~ transition, nrow = 1) +
   scale_color_manual(values = taxon_cols) +
-  labs(x = "Time period", y = "Predicted nestedness (\u03b2_jne)", color = NULL) +
+  labs(x = "Time Period", y = y_lab, color = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -634,5 +637,70 @@ print(nestedness_table, n = Inf)
 write.csv(nestedness_table,
           here("figures", "SupplementaryTable_nestedness_model_estimates.csv"),
           row.names = FALSE)
+
+## 6.2. Percentage of boundary values ------------------------------------------
+
+# Extract proportion of 0 and 1s for each dataset used in the models
+
+# Empty list to store one row per model
+boundary_rows <- list()
+
+# Loop over the models, prep the data, and summarise beta_jne
+for (this_id in model_specs$id) {
+  
+  spec <- model_specs[model_specs$id == this_id, ]
+  raw_df <- if (spec$group == "plants") vascular_plants_turnover_with_climate else birds_turnover_with_climate
+  dat <- prep_nestedness(raw_df, spec$transition)
+  
+  y <- dat$beta_jne
+  boundary_rows[[this_id]] <- tibble::tibble(
+    id = this_id,
+    group = spec$group,
+    transition = spec$transition,
+    n = length(y),
+    prop_zero = mean(y == 0),
+    prop_one = mean(y == 1),
+    prop_mid = mean(y > 0 & y < 1))
+}
+
+# Combine and convert to percentages for presentation
+boundary_table <- bind_rows(boundary_rows) |>
+  mutate(pct_zero = round(prop_zero * 100, 1),
+         pct_one = round(prop_one  * 100, 1),
+         pct_mid = round(prop_mid  * 100, 1)) |>
+  select(id, group, transition, n, pct_zero, pct_one, pct_mid)
+
+# Inspect the table
+print(boundary_table, n = Inf)
+
+# Save to file
+write.csv(boundary_table,
+          here("figures", "SupplementaryTable_nestedness_boundary_proportions.csv"),
+          row.names = FALSE)
+
+## 6.3. Histograms of nestedness values by taxon -------------------------------
+
+# Use of of the transitions as an example
+
+# Combine both taxa into one tidy data frame
+jne_df <- bind_rows(prep_nestedness(vascular_plants_turnover_with_climate, "FTWS") |>
+                      transmute(beta_jne, taxon = "Vascular plants"),
+                    prep_nestedness(birds_turnover_with_climate, "FTWS") |>
+                      transmute(beta_jne, taxon = "Birds")) |>
+  mutate(taxon = factor(taxon, levels = c("Vascular plants", "Birds")))
+
+# Histogram per taxon (boundary = 0 aligns bins to 0 and 1)
+(p_hist <- ggplot(jne_df, aes(beta_jne, fill = taxon)) +
+  geom_histogram(binwidth = 0.05, boundary = 0, color = "white", linewidth = 0.2) +
+  facet_wrap(~ taxon, scales = "free_y") +
+  scale_fill_manual(values = taxon_cols, guide = "none") +
+  labs(x = expression("Nestedness (" * beta[jne] * ")"), y = "Count") +
+  theme_bw(base_size = 14, base_family = "Helvetica") +
+  theme(panel.grid.minor = element_blank(),
+        strip.background = element_rect(fill = "grey95")))
+
+# Save figure to file
+ggsave(here("figures", "SupplementaryFigure_jne_histograms.png"),
+       p_hist, width = 10, height = 4.5, dpi = 300, bg = "white")
 
 # END OF SCRIPT ----------------------------------------------------------------
