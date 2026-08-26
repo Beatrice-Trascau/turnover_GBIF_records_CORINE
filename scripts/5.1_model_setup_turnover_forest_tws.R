@@ -307,6 +307,9 @@ for (this_id in model_specs$id) {
 
 ## 5.1. Generate predictions ---------------------------------------------------
 
+# Shared y-axis label: beta with "jtu" as a subscript
+y_lab <- expression("Predicted Temporal Turnover (" * beta[jtu] * ")")
+
 # List of the continuous predictors
 cont_preds  <- c("lc_change_prop", "lc_nochange_prop",
                  "delta_recorder_effort", "log_recorder_effort")
@@ -438,7 +441,7 @@ p_cont <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon)) +
              labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
-  labs(x = NULL, y = "Predicted turnover (\u03b2_jtu)", color = NULL, fill = NULL) +
+  labs(x = NULL, y = y_lab, color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -464,7 +467,7 @@ p_cont_raw <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon)) +
              labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
-  labs(x = NULL, y = "Predicted turnover (\u03b2_jtu)", color = NULL, fill = NULL) +
+  labs(x = NULL, y = y_lab, color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -489,7 +492,7 @@ p_cont_presid <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon))
              labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
-  labs(x = NULL, y = "Predicted turnover (\u03b2_jtu)", color = NULL, fill = NULL) +
+  labs(x = NULL, y = y_lab, color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -507,7 +510,7 @@ p_time <- ggplot(time_df, aes(period, est, color = taxon)) +
                   position = position_dodge(width = 0.4), size = 0.45) +
   facet_wrap(~ transition, nrow = 1) +
   scale_color_manual(values = taxon_cols) +
-  labs(x = "Time period", y = "Predicted turnover (\u03b2_jtu)", color = NULL) +
+  labs(x = "Time Period", y = y_lab, color = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -619,5 +622,70 @@ print(turnover_table, n = Inf)
 write.csv(turnover_table,
           here("figures", "SupplementaryTable_turnover_model_estimates.csv"),
           row.names = FALSE)
+
+## 6.3. Proportion of boundary values ------------------------------------------
+
+# Extract proportion of 0 and 1s for each dataset used in the models
+
+# Create an empty list to store one row per model
+boundary_rows <- list()
+
+# Loop over the models, prep the data, and summarise beta_jtu
+for (this_id in model_specs$id) {
+  
+  spec <- model_specs[model_specs$id == this_id, ]
+  raw_df <- if (spec$group == "plants") vascular_plants_turnover_with_climate else birds_turnover_with_climate
+  dat <- prep_turnover(raw_df, spec$transition)
+  
+  y <- dat$beta_jtu
+  boundary_rows[[this_id]] <- tibble::tibble(
+    id = this_id,
+    group = spec$group,
+    transition = spec$transition,
+    n = length(y),
+    prop_zero  = mean(y == 0),
+    prop_one = mean(y == 1),
+    prop_mid = mean(y > 0 & y < 1))
+}
+
+# Combine and round for presentation
+boundary_table <- bind_rows(boundary_rows) |>
+  mutate(pct_zero = round(prop_zero * 100, 1),
+         pct_one = round(prop_one  * 100, 1),
+         pct_mid = round(prop_mid  * 100, 1)) |>
+  select(id, group, transition, n, pct_zero, pct_one, pct_mid)
+
+# Inspect the table
+print(boundary_table, n = Inf)
+
+# Save to file
+write.csv(boundary_table,
+          here("figures", "SupplementaryTable_boundary_proportions.csv"),
+          row.names = FALSE)
+
+## 6.4. Histograms of jtu values -----------------------------------------------
+
+# Using FTWS as reference
+
+# Combine both taxa into one tidy data frame
+jtu_df <- bind_rows(prep_turnover(vascular_plants_turnover_with_climate, "FTWS") |>
+                      transmute(beta_jtu, taxon = "Vascular plants"),
+                    prep_turnover(birds_turnover_with_climate, "FTWS") |>
+                      transmute(beta_jtu, taxon = "Birds")) |>
+  mutate(taxon = factor(taxon, levels = c("Vascular plants", "Birds")))
+
+# Histogram per taxon (boundary = 0 aligns bins to 0 and 1)
+(p_hist <- ggplot(jtu_df, aes(beta_jtu, fill = taxon)) +
+  geom_histogram(binwidth = 0.05, boundary = 0, color = "white", linewidth = 0.2) +
+  facet_wrap(~ taxon, scales = "free_y") +
+  scale_fill_manual(values = taxon_cols, guide = "none") +
+  labs(x = expression("Turnover (" * beta[jtu] * ")"), y = "Count") +
+  theme_bw(base_size = 14, base_family = "Helvetica") +
+  theme(panel.grid.minor = element_blank(),
+        strip.background = element_rect(fill = "grey95")))
+
+# Save figure to file
+ggsave(here("figures", "SupplementaryFigure_jtu_histograms.png"),
+       p_hist, width = 10, height = 4.5, dpi = 300, bg = "white")
 
 # END OF SCRIPT ----------------------------------------------------------------
