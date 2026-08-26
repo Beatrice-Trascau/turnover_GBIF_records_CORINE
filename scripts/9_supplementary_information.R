@@ -208,4 +208,49 @@ publisher_table <- occurrences_df_periods |>
 write.csv(publisher_table,
           here("figures", "SupplementaryTable24publisher_records_by_period.csv"))
 
+# 5. RESPONSE VARIABLES SUPPLEMENTARY TABLE ------------------------------------
+
+# Load teh data
+# Turnover data for plants
+load(here("data", "derived_data", 
+          "vascular_plants_turnover_all_land_cover_climate_15km.rda"))
+
+# Turnover data for birds
+load(here("data", "derived_data", 
+          "bird_turnover_all_land_cover_climate_15km.rda"))
+
+# Quick helper to get mean, SD and n for each metric
+mean_sd <- function(v) {
+  v <- v[!is.na(v)]
+  tibble::tibble(mean = mean(v), sd = sd(v), n = length(v))
+}
+
+# Use a helper to build the four-metric summary for one taxon
+summarise_metrics <- function(df, taxon_label) {
+  df <- df |> filter(!is.na(x) & !is.na(y))
+  bind_rows(mean_sd(c(df$total_spp_before, df$total_spp_after)) |>
+              mutate(metric = "Species richness"),
+            mean_sd(log(df$total_spp_after/df$total_spp_before))|>
+              mutate(metric = "Change in species richness"),
+            mean_sd(df$beta_jtu) |>
+              mutate(metric = "Temporal turnover (beta_jtu)"),
+            mean_sd(df$beta_jne) |>
+              mutate(metric = "Nestedness (beta_jne)")) |>
+    mutate(taxon = taxon_label)
+}
+
+# Build the summary for both taxa
+summary_table <- bind_rows(summarise_metrics(vascular_plants_turnover_with_climate, "Vascular plants"),
+                           summarise_metrics(birds_turnover_with_climate, "Birds")) |>
+  mutate(across(c(mean, sd), ~ round(.x, 3))) |>
+  select(taxon, metric, mean, sd, n)
+
+# Inspect the table
+print(summary_table, n = Inf)
+
+# Save table to file
+write.csv(summary_table,
+          here("figures", "SupplementaryTable_response_variable_summary.csv"),
+          row.names = FALSE)
+
 # END OF SCRIPT ----------------------------------------------------------------
