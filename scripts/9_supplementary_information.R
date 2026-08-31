@@ -219,22 +219,28 @@ load(here("data", "derived_data",
 load(here("data", "derived_data", 
           "bird_turnover_all_land_cover_climate_15km.rda"))
 
-# Quick helper to get mean, SD and n for each metric
-mean_sd <- function(v) {
+# Quick helper to get summary statistics for each metric
+metric_summary <- function(v) {
   v <- v[!is.na(v)]
-  tibble::tibble(mean = mean(v), sd = sd(v), n = length(v))
+  tibble::tibble(mean   = mean(v),
+                 median = median(v),
+                 q25 = quantile(v, 0.25),
+                 q75 = quantile(v, 0.75),
+                 iqr = IQR(v),
+                 max = max(v),
+                 sd = sd(v),
+                 n = length(v))
 }
-
 # Use a helper to build the four-metric summary for one taxon
 summarise_metrics <- function(df, taxon_label) {
   df <- df |> filter(!is.na(x) & !is.na(y))
-  bind_rows(mean_sd(c(df$total_spp_before, df$total_spp_after)) |>
+  bind_rows(metric_summary(c(df$total_spp_before, df$total_spp_after)) |>
               mutate(metric = "Species richness"),
-            mean_sd(log(df$total_spp_after/df$total_spp_before))|>
+            metric_summary(log(df$total_spp_after/df$total_spp_before)) |>
               mutate(metric = "Change in species richness"),
-            mean_sd(df$beta_jtu) |>
+            metric_summary(df$beta_jtu) |>
               mutate(metric = "Temporal turnover (beta_jtu)"),
-            mean_sd(df$beta_jne) |>
+            metric_summary(df$beta_jne) |>
               mutate(metric = "Nestedness (beta_jne)")) |>
     mutate(taxon = taxon_label)
 }
@@ -242,8 +248,8 @@ summarise_metrics <- function(df, taxon_label) {
 # Build the summary for both taxa
 summary_table <- bind_rows(summarise_metrics(vascular_plants_turnover_with_climate, "Vascular plants"),
                            summarise_metrics(birds_turnover_with_climate, "Birds")) |>
-  mutate(across(c(mean, sd), ~ round(.x, 3))) |>
-  select(taxon, metric, mean, sd, n)
+  mutate(across(c(mean, median, q25, q75, iqr, max, sd), ~ round(.x, 3))) |>
+  select(taxon, metric, mean, median, q25, q75, iqr, max, sd, n)
 
 # Inspect the table
 print(summary_table, n = Inf)
