@@ -29,6 +29,8 @@ norway <- vect(here("data", "derived_data", "reprojected_norway_shapefile",
 
 # 2. EXTRACT SUMMARY TABLES ----------------------------------------------------
 
+## 2.1. Summary of the number of pixels in each layer --------------------------
+
 # Frequency table for Forest -> TWS
 forest_tws_freq <- freq(forest_tws_15km) |>
   mutate(transition = "Forest to TWS",
@@ -62,6 +64,58 @@ summary_15km_table <- summary_15km_clean |>
 # Print summary
 print(summary_15km_table)
 
+## 2.2. % of 15km cells containing each target transition ----------------------
+
+# Use a helper function to count cells with >=1 transition pixel and then the %
+pct_cells_with_transition <- function(layer) {
+  v <- na.omit(as.numeric(terra::values(layer)))   # cells with data (within Norway)
+  tibble::tibble(n_cells  = length(v),
+                 n_with   = sum(v > 0),
+                 pct_with = 100 * sum(v > 0) / length(v))
+}
+
+# List of the transition layers
+transition_layers <- list("Forest to TWS" = forest_tws_15km[[c(3, 7, 11)]],
+                          "TWS to Forest" = tws_forest_15km[[c(3, 7, 11)]],
+                          "All to Urban"  = all_urban_15km[[grep("all_to_urban", names(all_urban_15km))]])
+
+# Use period labels in chronological order
+periods <- c("2000-2006", "2006-2012", "2012-2018")
+
+# Create an occupancy table with one row per transitions and period
+occupancy_rows <- list()
+
+for (trans in names(transition_layers)) {
+  rstack <- transition_layers[[trans]]
+  for (i in seq_len(3)) {
+    occupancy_rows[[paste(trans, i)]] <- pct_cells_with_transition(rstack[[i]]) |>
+      mutate(transition = trans, period = periods[i], .before = 1)
+  }
+}
+
+# Combine everything
+cell_occupancy <- bind_rows(occupancy_rows)
+
+# Print the table
+print(cell_occupancy)
+
+## 2.2. Wide summary: per period + mean across periods -------------------------
+
+# % of cells with the transition in each period, plus the mean of the three
+# period percentages
+occupancy_summary <- cell_occupancy |>
+  select(transition, period, pct_with) |>
+  pivot_wider(names_from = period, values_from = pct_with) |>
+  mutate(`Mean (2000-2018)` = rowMeans(across(all_of(periods)))) |>
+  mutate(across(where(is.numeric), ~ round(.x, 2)))
+
+# Inspect the summary table
+print(occupancy_summary)
+
+# Save summary table to file
+write.csv(occupancy_summary,
+          here("figures", "SupplementaryTable_cell_occupancy_by_transition.csv"),
+          row.names = FALSE)
 
 # 3. MAP CHANGES ---------------------------------------------------------------
 
