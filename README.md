@@ -104,12 +104,9 @@ Note that the CHELSA download and the model fits take a long time and need a lot
 
 ## Citation
 
-> *[Author(s)] ([Year]). [Paper title]. [Journal]. [DOI]*
 
 ## License
 
-*[Add license]*
 
 ## Contact
 
-*[Name, affiliation, email]*
