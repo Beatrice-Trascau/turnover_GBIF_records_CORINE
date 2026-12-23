@@ -290,7 +290,8 @@ p_cont <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon)) +
              labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
-  labs(x = NULL, y = "Predicted log(after / before)", color = NULL, fill = NULL) +
+  labs(x = NULL, y = "Predicted Change in Species Richness\nlog(after / before)",
+       color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -317,7 +318,8 @@ p_cont_raw <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon)) +
              labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
-  labs(x = NULL, y = "Predicted log(after / before)", color = NULL, fill = NULL) +
+  labs(x = NULL, y = "Predicted Change in Species Richness\nlog(after / before)",
+       color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -343,7 +345,8 @@ p_cont_presid <- ggplot(cont_df, aes(x_value, est, color = taxon, fill = taxon))
              labeller = labeller(transition = label_wrap_gen(width = 16))) +
   scale_color_manual(values = taxon_cols) +
   scale_fill_manual(values = taxon_cols) +
-  labs(x = NULL, y = "Predicted log(after / before)", color = NULL, fill = NULL) +
+  labs(x = NULL, y = "Predicted Change in Species Richness\nlog(after / before)",
+       color = NULL, fill = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -361,7 +364,8 @@ p_time <- ggplot(time_df, aes(period, est, color = taxon)) +
                   position = position_dodge(width = 0.4), size = 0.45) +
   facet_wrap(~ transition, nrow = 1) +
   scale_color_manual(values = taxon_cols) +
-  labs(x = "Time period", y = "Predicted log(after / before)", color = NULL) +
+  labs(x = "Time period", y = "Predicted Change in Species Richness\nlog(after / before)",
+       color = NULL) +
   theme_bw(base_size = 14, base_family = "Helvetica") +
   theme(panel.grid.minor = element_blank(),
         strip.background = element_rect(fill = "grey95"),
@@ -388,7 +392,7 @@ ggsave(here("figures", "Fig4_richness_change_predicted_logratio_all_predictors.p
 ggsave(here("figures", "Fig4_richness_change_predicted_logratio_all_predictors.pdf"),
        combined_fig_raw, width = 11, height = 9.5, dpi = 300, bg = "white")
 
-## 4.5. Co,mbine figure (partial residuals) ------------------------------------
+## 4.5. Combine figure (partial residuals) ------------------------------------
 
 # Combine plot panels
 combined_fig_residuals <- p_cont_presid / p_time +
